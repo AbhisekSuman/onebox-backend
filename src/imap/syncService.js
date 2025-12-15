@@ -1,3 +1,4 @@
+const { createImapClient } = require('./imapClient');
 const elastic = require('../config/elastic');
 
 async function syncAccount(account) {
@@ -31,7 +32,7 @@ async function syncAccount(account) {
         document: emailDoc
       });
 
-      console.log(`📥 Saved: ${emailDoc.subject}`);
+      console.log(`📥 Saved to ES: ${emailDoc.subject}`);
     }
   } finally {
     lock.release();
@@ -41,3 +42,5 @@ async function syncAccount(account) {
     console.log(`📩 New email arrived for ${account.email}`);
   });
 }
+
+module.exports = { syncAccount };
