@@ -1,5 +1,6 @@
 const { createImapClient } = require('./imapClient');
 const elastic = require('../config/elastic');
+const { categorizeEmail } = require('../ai/categorizer');
 
 async function syncAccount(account) {
   const client = createImapClient(account);
@@ -17,6 +18,11 @@ async function syncAccount(account) {
       { since },
       { envelope: true, source: true }
     )) {
+      const category = categorizeEmail(
+        msg.envelope.subject || '',
+        msg.source.toString()
+      );
+
       const emailDoc = {
         account: account.email,
         folder: 'INBOX',
@@ -24,7 +30,8 @@ async function syncAccount(account) {
         from: msg.envelope.from?.[0]?.address || '',
         to: msg.envelope.to?.[0]?.address || '',
         date: msg.envelope.date,
-        body: msg.source.toString()
+        body: msg.source.toString(),
+        category // 👈 NEW
       };
 
       await elastic.index({
@@ -32,7 +39,8 @@ async function syncAccount(account) {
         document: emailDoc
       });
 
-      console.log(`📥 Saved to ES: ${emailDoc.subject}`);
+      console.log(`🏷️ ${category} | ${emailDoc.subject}`);
+
     }
   } finally {
     lock.release();
