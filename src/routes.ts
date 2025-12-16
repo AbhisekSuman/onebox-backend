@@ -1,28 +1,29 @@
-const express = require('express');
+import express, { Request, Response } from 'express';
+import elastic from './config/elastic';
+
 const router = express.Router();
-const elastic = require('./config/elastic');
 
 // Health
-router.get('/health', (req, res) => {
+router.get('/health', (req: Request, res: Response) => {
   res.json({ status: 'Backend is running 🚀' });
 });
 
 // Get emails
-router.get('/emails', async (req, res) => {
+router.get('/emails', async (req: Request, res: Response) => {
   const { account, folder } = req.query;
 
-  const query = {
+  const query: any = {
     bool: {
       must: [],
       filter: []
     }
   };
 
-  if (account) {
+  if (typeof account === 'string') {
     query.bool.filter.push({ term: { account } });
   }
 
-  if (folder) {
+  if (typeof folder === 'string') {
     query.bool.filter.push({ term: { folder } });
   }
 
@@ -35,8 +36,12 @@ router.get('/emails', async (req, res) => {
   res.json(result.hits.hits.map(hit => hit._source));
 });
 
-router.get('/emails/search', async (req, res) => {
+router.get('/emails/search', async (req: Request, res: Response) => {
   const { q } = req.query;
+
+  if (typeof q !== 'string') {
+    return res.status(400).json({ error: 'q must be a string' });
+  }
 
   const result = await elastic.search({
     index: 'emails',
@@ -52,4 +57,4 @@ router.get('/emails/search', async (req, res) => {
 });
 
 
-module.exports = router;
+export default router;

@@ -1,6 +1,12 @@
-const { ImapFlow } = require('imapflow');
+import { ImapFlow } from 'imapflow';
 
-function createImapClient(account) {
+interface Account {
+  email: string;
+  password: string;
+  host: string;
+}
+
+function createImapClient(account: Account) {
   return new ImapFlow({
     host: account.host,
     port: 993,
@@ -13,4 +19,4 @@ function createImapClient(account) {
   });
 }
 
-module.exports = { createImapClient };
+export { createImapClient };

@@ -1,4 +1,4 @@
-function categorizeEmail(subject = '', body = '') {
+function categorizeEmail(subject = '', body = ''): string {
   const text = `${subject} ${body}`.toLowerCase();
 
   if (text.includes('out of office') || text.includes('ooo')) {
@@ -24,4 +24,4 @@ function categorizeEmail(subject = '', body = '') {
   return 'Not Interested'; // default
 }
 
-module.exports = { categorizeEmail };
+export { categorizeEmail };

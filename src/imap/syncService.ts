@@ -1,10 +1,16 @@
-const { createImapClient } = require('./imapClient');
-const elastic = require('../config/elastic');
-const { categorizeEmail } = require('../ai/categorizer');
-const { sendSlackNotification } = require('../integrations/slack');
-const { triggerWebhook } = require('../integrations/webhook');
+import { createImapClient } from './imapClient';
+import elastic from '../config/elastic';
+import { categorizeEmail } from '../ai/categorizer';
+import { sendSlackNotification } from '../integrations/slack';
+import { triggerWebhook } from '../integrations/webhook';
 
-async function syncAccount(account) {
+interface Account {
+  email: string;
+  password: string;
+  host: string;
+}
+
+async function syncAccount(account: Account) {
   const client = createImapClient(account);
   await client.connect();
 
@@ -20,6 +26,8 @@ async function syncAccount(account) {
       { since },
       { envelope: true, source: true }
     )) {
+      if (!msg.envelope || !msg.source) continue;
+
       const category = categorizeEmail(
         msg.envelope.subject || '',
         msg.source.toString()
@@ -60,4 +68,4 @@ async function syncAccount(account) {
   });
 }
 
-module.exports = { syncAccount };
+export { syncAccount };
