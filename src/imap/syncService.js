@@ -1,6 +1,8 @@
 const { createImapClient } = require('./imapClient');
 const elastic = require('../config/elastic');
 const { categorizeEmail } = require('../ai/categorizer');
+const { sendSlackNotification } = require('../integrations/slack');
+const { triggerWebhook } = require('../integrations/webhook');
 
 async function syncAccount(account) {
   const client = createImapClient(account);
@@ -12,7 +14,7 @@ async function syncAccount(account) {
 
   try {
     const since = new Date();
-    since.setDate(since.getDate() - 30);
+    since.setDate(since.getDate() - 5);
 
     for await (const msg of client.fetch(
       { since },
@@ -33,6 +35,13 @@ async function syncAccount(account) {
         body: msg.source.toString(),
         category // 👈 NEW
       };
+
+      if (category === 'Interested') {
+        await sendSlackNotification(emailDoc);
+        await triggerWebhook(emailDoc);
+        console.log('🚨 Slack + Webhook triggered');
+      }
+
 
       await elastic.index({
         index: 'emails',
