@@ -3,11 +3,37 @@ import elastic from '../config/elastic';
 import { categorizeEmail } from '../ai/categorizer';
 import { sendSlackNotification } from '../integrations/slack';
 import { triggerWebhook } from '../integrations/webhook';
+import { simpleParser } from 'mailparser';
 
 interface Account {
   email: string;
   password: string;
   host: string;
+}
+
+function extractCleanBody(parsed: any): string {
+  // Prefer HTML
+  if (parsed.html && parsed.html.trim().length > 0) {
+    return parsed.html;
+  }
+
+  // Fallback to clean text
+  if (parsed.text) {
+    const text = parsed.text.trim();
+
+    const looksLikeHeaders =
+      text.startsWith('Delivered-To:') ||
+      text.startsWith('Received:') ||
+      text.startsWith('ARC-') ||
+      text.startsWith('DKIM-') ||
+      text.startsWith('Authentication-Results:');
+
+    if (!looksLikeHeaders && text.length > 20) {
+      return text;
+    }
+  }
+
+  return '';
 }
 
 async function syncAccount(account: Account) {
@@ -26,46 +52,48 @@ async function syncAccount(account: Account) {
       { since },
       { envelope: true, source: true }
     )) {
-      if (!msg.envelope || !msg.source) continue;
+      if (!msg.source) continue;
 
-      const category = categorizeEmail(
-        msg.envelope.subject || '',
-        msg.source.toString()
-      );
+      // 🔥 Parse email using mailparser
+      const parsed = await simpleParser(msg.source);
+
+      const subject = parsed.subject || '';
+      const from = parsed.from?.text || '';
+      const to = parsed.to?.text || '';
+      const body = extractCleanBody(parsed);
+
+      // 🧠 Categorize using clean data
+      const category = categorizeEmail(subject, body);
 
       const emailDoc = {
         account: account.email,
         folder: 'INBOX',
-        subject: msg.envelope.subject || '',
-        from: msg.envelope.from?.[0]?.address || '',
-        to: msg.envelope.to?.[0]?.address || '',
-        date: msg.envelope.date,
-        body: msg.source.toString(),
-        category // 👈 NEW
+        subject,
+        from,
+        to,
+        date: parsed.date || new Date(),
+        body,
+        category
       };
 
+      // 🚨 Trigger integrations only for Interested emails
       if (category === 'Interested') {
         await sendSlackNotification(emailDoc);
         await triggerWebhook(emailDoc);
         console.log('🚨 Slack + Webhook triggered');
       }
 
-
+      // 📦 Store in Elasticsearch
       await elastic.index({
         index: 'emails',
         document: emailDoc
       });
 
-      console.log(`🏷️ ${category} | ${emailDoc.subject}`);
-
+      console.log(`🏷️ ${category} | ${subject}`);
     }
   } finally {
     lock.release();
   }
-
-  client.on('exists', () => {
-    console.log(`📩 New email arrived for ${account.email}`);
-  });
 }
 
 export { syncAccount };

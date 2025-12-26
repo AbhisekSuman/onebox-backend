@@ -27,3 +27,17 @@ const accounts: Account[] = [
 ];
 
 accounts.forEach(syncAccount);
+
+// import { initKnowledgeCollection, addKnowledge, findRelevantKnowledge } from './ai/knowledge.service';
+
+// await initKnowledgeCollection();
+
+// await addKnowledge(
+//   'If a lead is interested, share the meeting booking link: https://cal.com/example'
+// );
+
+// const test = await findRelevantKnowledge(
+//   'I am interested in discussing the next steps'
+// );
+
+// console.log('✅ Retrieved:', test);

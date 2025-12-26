@@ -1,5 +1,7 @@
 import express, { Request, Response } from 'express';
 import elastic from './config/elastic';
+import { findRelevantKnowledge } from './ai/knowledge.service';
+import { generateReply } from './ai/reply.generator';
 
 const router = express.Router();
 
@@ -56,5 +58,25 @@ router.get('/emails/search', async (req: Request, res: Response) => {
   res.json(result.hits.hits.map(hit => hit._source));
 });
 
+
+// POST /api/emails/suggest-reply
+router.post('/emails/suggest-reply', async (req, res) => {
+  const { emailText } = req.body;
+
+  if (!emailText) {
+    return res.status(400).json({ error: 'emailText is required' });
+  }
+
+  const rule = await findRelevantKnowledge(emailText);
+
+  if (!rule) {
+    return res.json({
+      reply: 'Thank you for your message. I will get back to you shortly.'
+    });
+  }
+
+  const reply = await generateReply(emailText, rule);
+  res.json({ reply });
+});
 
 export default router;
