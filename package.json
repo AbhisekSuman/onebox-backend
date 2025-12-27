@@ -22,17 +22,21 @@
     "@slack/web-api": "^7.13.0",
     "axios": "^1.13.2",
     "cors": "^2.8.5",
+    "cosine-similarity": "^1.0.1",
     "dotenv": "^17.2.3",
     "express": "^5.2.1",
     "imapflow": "^1.2.3",
-    "mailparser": "^3.9.1"
+    "mailparser": "^3.9.1",
+    "ml-distance": "^4.0.1"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
+    "@types/imap": "^0.8.43",
     "@types/imapflow": "^1.0.23",
     "@types/mailparser": "^3.4.6",
     "@types/node": "^25.0.2",
+    "imap": "^0.8.19",
     "ts-node": "^10.9.2",
     "tsx": "^4.21.0",
     "typescript": "^5.9.3"

@@ -1,37 +1,28 @@
-import 'dotenv/config';
+import { queryVectorStore } from "../rag/vectorStore";
 
-export async function generateReply(
-  emailText: string,
-  rule: string
-): Promise<string> {
-  const prompt = `
-You are a professional email assistant.
+export function generateRagReply(emailText: string): string {
+  const contextChunks = queryVectorStore(emailText);
 
-Context / Rule:
-${rule} 
+  const context = contextChunks.join("\n");
 
-Incoming Email:
-${emailText}
+  // Generation layer (LLM substitute)
+  if (emailText.toLowerCase().includes("interview")) {
+    return `
+Thank you for shortlisting my profile.
 
-Write a concise, polite, and professional reply.
-`;
+${context}
 
-  const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-  method: "POST",
-  headers: {
-    "Authorization": `Bearer ${process.env.OPENROUTER_API_KEY}`,
-    "Content-Type": "application/json"
-  },
-  body: JSON.stringify({
-    "model": "allenai/olmo-3.1-32b-think:free",
-    messages: [
-      { role: 'system', content: 'You help write professional email replies.' },
-      { role: 'user', content: prompt }
-    ],
-    "reasoning": { "enabled": true }
-   })
-});
+I am available for a technical interview.
+You can book a suitable slot here:
+https://cal.com/example
+    `.trim();
+  }
 
-  const data = await response.json() as { choices: Array<{ message: { content: string } }> };
-  return data.choices[0].message.content.trim();
+  return `
+Thank you for reaching out.
+
+${context}
+
+Looking forward to hearing from you.
+  `.trim();
 }

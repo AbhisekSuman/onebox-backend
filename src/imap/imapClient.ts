@@ -1,32 +1,26 @@
-import { ImapFlow } from 'imapflow';
+import Imap from 'imap';
 
-interface Account {
+export function createImapClient(account: {
   email: string;
   password: string;
   host: string;
-}
-
-function createImapClient(account: any) {
-  const client = new ImapFlow({
-    host: account.host || 'imap.gmail.com',
+}) {
+  const imap = new Imap({
+    user: account.email,
+    password: account.password,
+    host: account.host,
     port: 993,
-    secure: true,
-    auth: {
-      user: account.email,
-      pass: account.password
+    tls: true,
+    tlsOptions: {
+      rejectUnauthorized: false
     },
-
-    // 🔥 IMPORTANT SETTINGS
-    socketTimeout: 10 * 60 * 1000, // 10 minutes
-    greetingTimeout: 30 * 1000,    // 30 seconds
-    logger: false
+    keepalive: {
+      interval: 10000,
+      idleInterval: 300000,
+      forceNoop: true
+    }
   });
 
-  client.on('error', (err) => {
-    console.error('📡 IMAP ERROR:', err.code, err.message);
-  });
 
-  return client;
+  return imap;
 }
-
-export { createImapClient };

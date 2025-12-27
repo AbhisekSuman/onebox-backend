@@ -1,6 +1,8 @@
 import app from './app';
 import { PORT } from './config/env';
-import { syncAccount } from './imap/syncService';
+import { startImapSync } from './imap/imapSync';
+import { ensureEmailIndex } from './config/elastic';
+import { ingestKnowledge } from './rag/ingest';
 
 interface Account {
   email: string;
@@ -12,32 +14,34 @@ app.listen(PORT, () => {
   console.log(`🚀 Server running on port ${PORT}`);
 });
 
-// TEMP: IMAP ACCOUNTS
-const accounts: Account[] = [
-  {
-    email: 'nayaksuman115@gmail.com',
-    password: process.env.APP_PASSWORD1!,
-    host: 'imap.gmail.com'
-  },
-  {
-    email: 'abhiseknayak2003@gmail.com',
-    password: process.env.APP_PASSWORD2!,
-    host: 'imap.gmail.com'
-  }
-];
+ingestKnowledge();
 
-accounts.forEach(syncAccount);
+async function initialize() {
 
-// import { initKnowledgeCollection, addKnowledge, findRelevantKnowledge } from './ai/knowledge.service';
+  await ensureEmailIndex();
 
-// await initKnowledgeCollection();
+  const accounts: Account[] = [
+    {
+      email: 'nayaksuman115@gmail.com',
+      password: process.env.APP_PASSWORD1!,
+      host: 'imap.gmail.com'
+    },
+    {
+      email: 'abhiseknayak2003@gmail.com',
+      password: process.env.APP_PASSWORD2!,
+      host: 'imap.gmail.com'
+    }
+  ];
 
-// await addKnowledge(
-//   'If a lead is interested, share the meeting booking link: https://cal.com/example'
-// );
 
-// const test = await findRelevantKnowledge(
-//   'I am interested in discussing the next steps'
-// );
+  accounts.forEach(account => {
+    startImapSync(account);
+  });
 
-// console.log('✅ Retrieved:', test);
+  console.log('🚀 Email Onebox Backend Started');
+
+}
+
+initialize();
+
+
